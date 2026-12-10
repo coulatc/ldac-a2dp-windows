@@ -2,7 +2,7 @@
 
 An open-source replacement for the Windows Bluetooth audio source (`BthA2dp`) that streams **LDAC** (Sony's hi-res Bluetooth codec, up to 990 kbit/s, 96 kHz / 24-bit) to headphones, with SBC as the fallback.
 
-**English** · [Русский](#русский)
+[简体中文](README.zh-CN.md) · **English** · [Русский](#русский)
 
 ## What it does
 
@@ -12,16 +12,16 @@ An open-source replacement for the Windows Bluetooth audio source (`BthA2dp`) th
   - implements AVRCP: **absolute volume** (the Windows slider sets the headphones' volume, no loss of PCM resolution) and the headphones' **buttons** as media keys.
 - **Encoder service** `LdacSvc` (user mode): reads what Windows renders to that endpoint and encodes it with libldac (LDAC, with adaptive bit rate) or SBC. It runs as a Windows service with reconnects and applies settings on the fly.
 - **Settings utility** `LdacConfig` (WPF): codec, sample rates, quality, channel mode, plus the live state (codec, bit rate, ABR step, volume, AVRCP, service).
-- **Installer**: one package with `install.cmd` / `uninstall.cmd`. Uninstalling returns the headphones to the Windows driver (or to whatever A2DP driver they used before).
+- **Installer**: select one headset with `install.cmd`. It switches only that headset and reconnects it to verify LDAC. Uninstall restores its previous drivers.
 
 ## Status
 
-Working and in daily use with **JBL Live 780NC** on Windows 11. Tested on a VirtualBox test stand and on a laptop with an Intel adapter:
+Upstream verified **JBL Live 780NC** on Windows 11 using a VirtualBox test stand and a laptop with an Intel adapter:
 - an hour of stress under Driver Verifier;
 - sleep (Modern Standby) and headphones switched off mid-stream;
 - a side-by-side comparison with Alternative A2DP (`docs/real-machine.md`).
 
-Other LDAC headphones need their hardware ID in the INF (`driver/LdacA2dp/LdacA2dp.inx`). Their AVDTP/AVRCP behaviour may differ, so check them on the test stand first.
+The installer also recognizes **Sony WH-1000XM4** and **realme Buds T200**. The Sony hardware IDs were verified through Plug and Play. The T200 streamed LDAC at 96 kHz in a Windows hardware test after reconnecting, with the inbox AVRCP driver in place. The WPF settings app uses Simplified Chinese.
 
 ## ⚠ Test-signed driver
 

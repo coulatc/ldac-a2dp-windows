@@ -24,14 +24,13 @@ function Run($exe, [string[]] $argv) {
 }
 
 Step 'Service and tests'
-Run cmd.exe @('/c', "`"$root\build.cmd`"")
+Run (Join-Path $root 'build.cmd') @()
 Step 'Driver (Release)'
-Run cmd.exe @('/c', "`"$root\build_driver.cmd`" Release")
+Run (Join-Path $root 'build_driver.cmd') @('Release', '-t:Rebuild')
 $drv = Join-Path $root 'build\LdacA2dp\Release\LdacA2dp'
 if (-not $NoSign) {
     Step 'Test signature'
-    & powershell -NoProfile -ExecutionPolicy Bypass -File "$root\tools\stand\sign-driver.ps1" -Configuration Release
-    if ($LASTEXITCODE -ne 0) { throw 'sign-driver.ps1 failed' }
+    & (Join-Path $root 'tools\stand\sign-driver.ps1') -Configuration Release
 }
 
 Step 'Settings utility (self-contained single exe)'
@@ -43,19 +42,24 @@ $version = ((Select-String -Path "$drv\LdacA2dp.inf" -Pattern '^DriverVer\s*=\s*
 $name = "LdacA2dp-$version"
 $out = Join-Path $root "build\package\$name"
 Step "Layout $out"
-if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 New-Item -ItemType Directory -Force -Path "$out\driver" | Out-Null
-foreach ($f in 'LdacA2dp.inf', 'LdacA2dp.sys', 'ldaca2dp.cat', 'LdacA2dpTest.cer') {
-    if (Test-Path "$drv\$f") { Copy-Item "$drv\$f" "$out\driver" }
+foreach ($f in 'LdacA2dp.inf', 'LdacA2dp.sys', 'ldaca2dp.cat') {
+    Copy-Item "$drv\$f" "$out\driver" -Force
 }
-Copy-Item "$root\build\ldacsvc.exe" $out
-Copy-Item "$pub\LdacConfig.exe" $out
-Copy-Item "$root\installer\*" $out
+if ($NoSign) {
+    Remove-Item -LiteralPath "$out\driver\LdacA2dpTest.cer" -ErrorAction SilentlyContinue
+} else {
+    Copy-Item "$drv\LdacA2dpTest.cer" "$out\driver" -Force
+}
+Copy-Item "$root\build\ldacsvc.exe" $out -Force
+Copy-Item "$root\build\ldacbind.exe" $out -Force
+Copy-Item "$pub\LdacConfig.exe" $out -Force
+Copy-Item "$root\installer\*" $out -Force
+Copy-Item "$root\LICENSE", "$root\NOTICE" $out -Force
 Set-Content -Path "$out\version.txt" -Value $version -Encoding ascii
 
 $zip = "$out.zip"
-if (Test-Path $zip) { Remove-Item $zip -Force }
-Compress-Archive -Path "$out\*" -DestinationPath $zip
+Compress-Archive -Path "$out\*" -DestinationPath $zip -Force
 Step 'Done'
 Get-ChildItem $out -Recurse -File | Select-Object @{ n = 'File'; e = { $_.FullName.Substring($out.Length + 1) } }, Length | Format-Table -AutoSize
 Write-Host "Package: $zip ($([int]((Get-Item $zip).Length / 1MB)) MB)"

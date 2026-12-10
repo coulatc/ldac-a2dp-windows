@@ -27,6 +27,8 @@ NTSTATUS DriverEntry(_In_ PDRIVER_OBJECT DriverObject, _In_ PUNICODE_STRING Regi
 /* Which of the headphones' devnodes this is, from its hardware IDs. */
 static DEVICE_ROLE DetectRole(_In_ PWDFDEVICE_INIT DeviceInit)
 {
+    static const WCHAR avrcpId[] = L"BTHENUM\\{0000110e-";
+    static const WCHAR targetId[] = L"BTHENUM\\{0000110c-";
     WCHAR ids[512];
     ULONG got = 0;
     PWCHAR p;
@@ -35,10 +37,10 @@ static DEVICE_ROLE DetectRole(_In_ PWDFDEVICE_INIT DeviceInit)
     if (!NT_SUCCESS(WdfFdoInitQueryProperty(DeviceInit, DevicePropertyHardwareID, sizeof(ids) - 2 * sizeof(WCHAR), ids,
                                             &got)))
         return RoleA2dp;
-    for (p = ids; *p; p++) {
-        if (_wcsnicmp(p, L"{0000110e", 9) == 0)
+    for (p = ids; *p; p += wcslen(p) + 1) {
+        if (_wcsnicmp(p, avrcpId, RTL_NUMBER_OF(avrcpId) - 1) == 0)
             return RoleAvrcp;
-        if (_wcsnicmp(p, L"{0000110c", 9) == 0)
+        if (_wcsnicmp(p, targetId, RTL_NUMBER_OF(targetId) - 1) == 0)
             return RoleIdle;
     }
     return RoleA2dp;

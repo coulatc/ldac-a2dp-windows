@@ -3,7 +3,7 @@
 //   audio source (WASAPI loopback / WAV) -> resampler -> libldac (+ABR)
 //   -> A2DP media packets -> sink (LdacA2dp driver, or a simulated link)
 //
-// Settings come from %ProgramData%\LdacA2dp\settings.json (written by
+// Settings come from %ProgramData%\LdacA2dp\config\settings.json (written by
 // ui/LdacConfig), live state goes to %ProgramData%\LdacA2dp\status\<addr>.json
 // (shown by the same UI). See docs/settings-format.md.
 #pragma once

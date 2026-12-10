@@ -1,8 +1,8 @@
 ;
 ; LdacA2dp.inf - A2DP source profile driver (LDAC / SBC) for selected Bluetooth sinks.
 ;
-; Binds by full hardware ID (service UUID + DeviceID VID/PID), which outranks the
-; generic BTHENUM\{0000110b-...} match used by BthA2dp and Alternative A2DP.
+; Manual-only IDs keep the staged package out of automatic PnP driver selection.
+; The installer applies the requested section to the selected device instance.
 ; The device is also the headphones' audio endpoint (ACX render circuit
 ; "Headphones0"), so it lives in the MEDIA class like Alternative A2DP.
 ; Test machines only until the driver is signed: requires "bcdedit /set testsigning on".
@@ -30,12 +30,9 @@ LdacA2dp.sys = 1,,
 %ManufacturerName% = LdacA2dp,NT$ARCH$.10.0...22621
 
 [LdacA2dp.NT$ARCH$.10.0...22621]
-; JBL Live 780NC (DeviceID VID 0x02B0 from the SIG namespace, PID 0x0000)
-%LdacA2dp.DeviceDesc% = LdacA2dp_Device, BTHENUM\{0000110b-0000-1000-8000-00805f9b34fb}_VID&000102b0_PID&0000
-; ...its AVRCP: remote control (AVCTP, buttons, absolute volume) and the target
-; record, which only needs to be kept away from the inbox AvrcpTransport
-%LdacA2dp.AvrcpDesc% = LdacA2dp_Avrcp, BTHENUM\{0000110e-0000-1000-8000-00805f9b34fb}_VID&000102b0_PID&0000
-%LdacA2dp.IdleDesc%  = LdacA2dp_Idle,  BTHENUM\{0000110c-0000-1000-8000-00805f9b34fb}_VID&000102b0_PID&0000
+%LdacA2dp.DeviceDesc% = LdacA2dp_Device, BTHENUM\LDACA2DP_MANUAL_AUDIO
+%LdacA2dp.AvrcpDesc% = LdacA2dp_Avrcp, BTHENUM\LDACA2DP_MANUAL_AVRCP
+%LdacA2dp.IdleDesc%  = LdacA2dp_Idle,  BTHENUM\LDACA2DP_MANUAL_TARGET
 
 [LdacA2dp_Device.NT]
 CopyFiles = LdacA2dp_CopyFiles

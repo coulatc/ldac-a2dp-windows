@@ -42,28 +42,27 @@ public static class EncoderService
         public uint Type, State, ControlsAccepted, Win32ExitCode, SpecificExitCode, CheckPoint, WaitHint;
     }
 
-    /// <summary>"работает", "остановлена", "не установлена", ...</summary>
     public static string State()
     {
         IntPtr scm = OpenSCManagerW(null, null, 0x0001 /* CONNECT */);
         if (scm == IntPtr.Zero)
-            return "неизвестно";
+            return "未知";
         try
         {
             IntPtr svc = OpenServiceW(scm, "LdacSvc", 0x0004 /* QUERY_STATUS */);
             if (svc == IntPtr.Zero)
-                return "не установлена";
+                return "未安装";
             try
             {
                 if (!QueryServiceStatus(svc, out var st))
-                    return "неизвестно";
+                    return "未知";
                 return st.State switch
                 {
-                    1 => "остановлена",
-                    2 => "запускается",
-                    3 => "останавливается",
-                    4 => "работает",
-                    _ => "приостановлена",
+                    1 => "已停止",
+                    2 => "正在启动",
+                    3 => "正在停止",
+                    4 => "运行中",
+                    _ => "已暂停",
                 };
             }
             finally { CloseServiceHandle(svc); }
@@ -81,7 +80,7 @@ public static class SettingsStore
     public static readonly string Root =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "LdacA2dp");
 
-    private static string SettingsPath => Path.Combine(Root, "settings.json");
+    private static string SettingsPath => Path.Combine(Root, "config", "settings.json");
     private static string StatusPath(string address) => Path.Combine(Root, "status", address.Replace(':', '-') + ".json");
 
     private static readonly JsonSerializerOptions Json = new()
@@ -102,8 +101,9 @@ public static class SettingsStore
     {
         try
         {
-            if (File.Exists(SettingsPath))
-                _cache = JsonSerializer.Deserialize<FileModel>(File.ReadAllText(SettingsPath), Json) ?? new();
+            var path = File.Exists(SettingsPath) ? SettingsPath : Path.Combine(Root, "settings.json");
+            if (File.Exists(path))
+                _cache = JsonSerializer.Deserialize<FileModel>(File.ReadAllText(path), Json) ?? new();
         }
         catch (Exception)
         {
@@ -116,10 +116,17 @@ public static class SettingsStore
 
     public static void Save()
     {
-        Directory.CreateDirectory(Root);
-        var tmp = SettingsPath + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(_cache, Json));
-        File.Move(tmp, SettingsPath, overwrite: true);
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+        var temporaryPath = SettingsPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(_cache, Json));
+            File.Move(temporaryPath, SettingsPath, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(temporaryPath);
+        }
     }
 
     public static LinkStatus? ReadStatus(string address)

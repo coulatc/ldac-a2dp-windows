@@ -85,6 +85,11 @@ endif()
 add_executable(ldacsvc service/main.cpp)
 target_link_libraries(ldacsvc PRIVATE ldacsvc_core)
 
+add_executable(ldacbind tools/driverbind/driverbind.cpp)
+target_compile_features(ldacbind PRIVATE cxx_std_17)
+target_compile_definitions(ldacbind PRIVATE UNICODE _UNICODE)
+target_link_libraries(ldacbind PRIVATE setupapi newdev)
+
 # --- tests ------------------------------------------------------------------
 enable_testing()
 add_executable(avdtp_tests

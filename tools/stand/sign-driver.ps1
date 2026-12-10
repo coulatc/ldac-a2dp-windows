@@ -21,13 +21,19 @@ $ErrorActionPreference = 'Stop'
 
 $root = Resolve-Path "$PSScriptRoot\..\.."
 $package = Join-Path $root "build\LdacA2dp\$Configuration\LdacA2dp"
-# the newest Windows SDK's signtool
-$signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" -ErrorAction SilentlyContinue |
-    Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1 -ExpandProperty FullName
+$signtool = (Get-Command signtool.exe -ErrorAction SilentlyContinue).Source
+if (-not $signtool) {
+    $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" -ErrorAction SilentlyContinue |
+        Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1 -ExpandProperty FullName
+}
 $subject = 'CN=LdacA2dp Test'
 
 if (-not (Test-Path "$package\LdacA2dp.sys")) { throw "No package at ${package}: run build_driver.cmd $Configuration first." }
 if (-not $signtool) { throw 'signtool not found: install the Windows SDK' }
+$kitBin = Split-Path (Split-Path $signtool)
+$inf2cat = @('x64', 'x86') | ForEach-Object { Join-Path $kitBin "$_\Inf2Cat.exe" } |
+    Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $inf2cat) { throw 'Inf2Cat not found: install the Windows Driver Kit' }
 
 $cert = Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.Subject -eq $subject -and $_.HasPrivateKey } |
     Sort-Object NotAfter -Descending | Select-Object -First 1
@@ -38,9 +44,12 @@ if (-not $cert) {
 }
 Export-Certificate -Cert $cert -FilePath "$package\LdacA2dpTest.cer" | Out-Null
 
-# The catalog covers the .sys and .inf, so sign the binary first, then the catalog.
-foreach ($file in "$package\LdacA2dp.sys", "$package\ldaca2dp.cat") {
-    & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint /s My /v $file
-    if ($LASTEXITCODE -ne 0) { throw "signtool failed for $file" }
-}
+& $signtool sign /fd SHA256 /sha1 $cert.Thumbprint /s My /v "$package\LdacA2dp.sys"
+if ($LASTEXITCODE -ne 0) { throw 'Failed to sign the driver binary' }
+
+# Rebuild the catalog against the exact files shipped in the package.
+& $inf2cat "/driver:$package" '/os:10_NI_X64,10_GE_X64'
+if ($LASTEXITCODE -ne 0) { throw 'Failed to generate the driver catalog' }
+& $signtool sign /fd SHA256 /sha1 $cert.Thumbprint /s My /v "$package\ldaca2dp.cat"
+if ($LASTEXITCODE -ne 0) { throw 'Failed to sign the driver catalog' }
 Write-Host "Signed package: $package (certificate thumbprint $($cert.Thumbprint))"

@@ -165,10 +165,18 @@ std::string DataRoot()
     return std::string(pd ? pd : "C:\\ProgramData") + "\\LdacA2dp";
 }
 
+static std::string SettingsPath()
+{
+    const auto root = DataRoot();
+    const auto path = root + "\\config\\settings.json";
+    return GetFileAttributesA(path.c_str()) != INVALID_FILE_ATTRIBUTES
+        ? path : root + "\\settings.json";
+}
+
 bool LoadSettings(const std::string &address, DeviceSettings &out, std::string &note)
 {
     out = DeviceSettings();
-    std::ifstream f(DataRoot() + "\\settings.json", std::ios::binary);
+    std::ifstream f(SettingsPath(), std::ios::binary);
     if (!f) {
         note = "no settings.json, using defaults";
         return false;
@@ -245,7 +253,7 @@ bool SameLinkPrefs(const DeviceSettings &a, const DeviceSettings &b)
 long long SettingsStamp()
 {
     WIN32_FILE_ATTRIBUTE_DATA fa;
-    if (!GetFileAttributesExA((DataRoot() + "\\settings.json").c_str(), GetFileExInfoStandard, &fa))
+    if (!GetFileAttributesExA(SettingsPath().c_str(), GetFileExInfoStandard, &fa))
         return 0;
     return (long long)fa.ftLastWriteTime.dwHighDateTime << 32 | fa.ftLastWriteTime.dwLowDateTime;
 }

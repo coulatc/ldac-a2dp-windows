@@ -1,31 +1,28 @@
-LDAC A2DP
-=========
+﻿Windows 开源 LDAC A2DP 驱动
 
-Своя замена Bluetooth-аудио Windows для наушников с LDAC: драйвер LdacA2dp
-(A2DP, звуковое устройство, AVRCP), служба кодирования LdacSvc и утилита
-настроек LDAC A2DP.
+适用系统：Windows 11 22H2 或更新版本，x64。
+设备：realme Buds T200、Sony WH-1000XM4、JBL Live 780NC。
 
-Поддерживаемые наушники: JBL Live 780NC.
-Требуется: Windows 11 22H2 или новее (x64).
+配对并连接耳机后，运行 install.cmd，输入要切换的设备编号。
+安装器只切换选中的耳机，自动重连并核验是否协商到 LDAC。
+如果重试后仍无法协商到 LDAC，安装器会尝试恢复原驱动。
 
-Установка
-  1. Сопрягите наушники в Параметрах Windows (Bluetooth и устройства).
-  2. Запустите install.cmd и подтвердите запрос прав администратора.
-  В списке звуковых устройств появятся «Наушники (<имя наушников>)».
-  Настройки: меню «Пуск» > LDAC A2DP.
+只检查设备和当前驱动：
+  powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Check
+在管理员 PowerShell 中明确指定设备：
+  powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Device "realme Buds T200"
 
-Драйвер этой сборки подписан тестовым сертификатом. Windows загрузит его
-только в тестовом режиме, а включать этот режим вы решаете сами:
-"bcdedit /set testsigning on" в командной строке администратора, затем
-перезагрузка. При включённом Secure Boot его сначала нужно отключить в UEFI.
-Установщик сам параметры загрузки не меняет и остановится, если тестовый
-режим выключен.
+这是自签名测试包。测试机须已开启 Windows 测试签名并重启。
+常规启用方式是在 UEFI 关闭 Secure Boot，管理员运行：
+  bcdedit /set testsigning on
 
-Удаление
-  Параметры > Приложения > LDAC A2DP > Удалить, или uninstall.cmd.
-  Наушники вернутся на драйверы Windows. Настройки останутся в
-  %ProgramData%\LdacA2dp ("uninstall.ps1 -RemoveSettings" удалит и их).
-  Тестовый режим загрузки удаление не выключает: "bcdedit /set testsigning off".
+在 Windows 声音设置中选择耳机输出并播放音频。
+开始菜单 > LDAC A2DP，可查看实际编码和链路码率。
+运行 uninstall.cmd 可恢复所选耳机的原驱动。
+编码服务一次服务一副耳机。如需改选，先卸载当前安装。
+结束测试后，可由管理员关闭测试签名并重启，恢复 Secure Boot：
+  bcdedit /set testsigning off
 
-Журнал службы: %ProgramData%\LdacA2dp\ldacsvc.log
-Состояние: "%ProgramFiles%\LdacA2dp\ldacsvc.exe" status
+编码服务日志：%ProgramData%\LdacA2dp\ldacsvc.log
+设置：%ProgramData%\LdacA2dp\config\settings.json
+授权：Apache License 2.0，见 LICENSE 和 NOTICE。

@@ -2,7 +2,10 @@
 
 Утилита `LdacConfig` пишет, служба кодирования `LdacSvc` читает и применяет изменения на лету (проверяет время записи файла раз в секунду).
 
-## `%ProgramData%\LdacA2dp\settings.json`
+## `%ProgramData%\LdacA2dp\config\settings.json`
+
+The service and settings app read the legacy `%ProgramData%\LdacA2dp\settings.json`
+when the new file does not exist.
 
 ```json
 {

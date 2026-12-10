@@ -26,7 +26,7 @@ public enum DriverChoice { Microsoft, Ldac }
 public enum LdacQuality { MQ, SQ, HQ }
 
 /// <summary>
-/// Per-device settings. Serialized to %ProgramData%\LdacA2dp\settings.json and read by the
+/// Per-device settings. Serialized to %ProgramData%\LdacA2dp\config\settings.json and read by the
 /// encoder service; field meaning matches a2dp_prefs in avdtp/include/a2dp_codec.h
 /// (see docs/settings-format.md).
 /// </summary>
@@ -78,7 +78,7 @@ public sealed class DeviceSettings : Observable
     public bool Rate96 { get => _rate96; set => SetGuarded(ref _rate96, value, !value && RateCount() == 1); }
 
     public bool Bits16 { get => _bits16; set => SetGuarded(ref _bits16, value, !value && !Bits24); }
-    public bool Bits24 { get => _bits24; set => SetGuarded(ref _bits24, value, !value && !Bits16); }
+    public bool Bits24 { get => _bits24; set => Set(ref _bits24, value); }
 
     public string ChannelMode { get => _channelMode; set => Set(ref _channelMode, value); }
     public LdacQuality Quality { get => _quality; set => Set(ref _quality, value); }

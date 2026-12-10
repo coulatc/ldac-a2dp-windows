@@ -6,7 +6,7 @@
   Refuses to run unless test signing is already enabled, so it cannot be used
   by accident on a normal machine. Steps:
     1. trust LdacA2dpTest.cer (LocalMachine Root + TrustedPublisher),
-    2. pnputil /add-driver LdacA2dp.inf /install,
+    2. stage LdacA2dp.inf and bind only the selected headset,
     3. show which driver the headphones' A2DP device now uses.
   Run from an elevated PowerShell inside the VM, in the folder produced by
   tools\stand\make-bundle.cmd.
@@ -15,7 +15,7 @@
   .\install-on-vm.ps1
   .\install-on-vm.ps1 -Uninstall
 #>
-param([switch] $Uninstall)
+param([switch] $Uninstall, [string] $Device = 'JBL Live 780NC')
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 
@@ -48,14 +48,22 @@ if ($Uninstall) {
     return
 }
 
-foreach ($f in 'LdacA2dp.inf', 'LdacA2dp.sys', 'ldaca2dp.cat', 'LdacA2dpTest.cer') {
+foreach ($f in 'LdacA2dp.inf', 'LdacA2dp.sys', 'ldaca2dp.cat', 'LdacA2dpTest.cer', 'ldacbind.exe', 'devices.ps1') {
     if (-not (Test-Path "$here\$f")) { throw "Missing $f next to this script (run sign-driver.ps1 and make-bundle.cmd)." }
 }
 
+. (Join-Path $here 'devices.ps1')
+$headsets = @(Get-Headsets | Where-Object { $_.Name -eq $Device -or $_.Model -eq $Device })
+if ($headsets.Count -ne 1) { throw 'Select exactly one paired headset with -Device.' }
+$headset = $headsets[0]
+$selector = Join-Path $here 'ldacbind.exe'
 Import-Certificate -FilePath "$here\LdacA2dpTest.cer" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
 Import-Certificate -FilePath "$here\LdacA2dpTest.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
 
-pnputil /add-driver "$here\LdacA2dp.inf" /install
-if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 3010) { throw "pnputil failed ($LASTEXITCODE)" }
+$published = & $selector stage "$here\LdacA2dp.inf"
+if ($LASTEXITCODE -ne 0 -or "$published" -notmatch '^oem\d+\.inf$') { throw 'Driver staging failed.' }
+foreach ($profile in $headset.Profiles) {
+    Invoke-DeviceBinding $selector $profile.InstanceId $published $profile.Section
+}
+Restart-Headset $headset.RemoteId $headset.Address
 Show-Binding
-Write-Host 'If the headphones still use BthA2dp: pair them, then "pnputil /scan-devices" or reconnect them.'
